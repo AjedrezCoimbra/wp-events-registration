@@ -155,26 +155,27 @@ class WPER_Shortcodes {
             set_transient( $rate_key, $attempts + 1, HOUR_IN_SECONDS );
         }
 
-        $evento_id = intval( $_POST['evento_id'] ?? 0 );
+        $post      = wp_unslash( $_POST );
+        $evento_id = intval( $post['evento_id'] ?? 0 );
         $evento    = WPER_DB::get_evento( $evento_id );
 
         if ( ! $evento ) {
             wp_send_json_error( array( 'message' => __( 'Evento no encontrado.', 'wp-events-registration' ) ) );
         }
 
-        if ( $evento->estado !== 'abierto' || strtotime($evento->fecha_fin_inscripcion) < strtotime(current_time('Y-m-d')) ) {
+        if ( ! WPER_DB::admite_inscripcion( $evento ) ) {
             wp_send_json_error( array( 'message' => __( 'Las inscripciones están cerradas.', 'wp-events-registration' ) ) );
         }
 
         // Validar campos obligatorios
-        $nombre    = sanitize_text_field( $_POST['nombre']    ?? '' );
-        $apellidos = sanitize_text_field( $_POST['apellidos'] ?? '' );
+        $nombre    = sanitize_text_field( $post['nombre']    ?? '' );
+        $apellidos = sanitize_text_field( $post['apellidos'] ?? '' );
 
         if ( empty( $nombre ) || empty( $apellidos ) ) {
             wp_send_json_error( array( 'message' => __( 'Nombre y apellidos son obligatorios.', 'wp-events-registration' ) ) );
         }
 
-        $email = sanitize_email( $_POST['email'] ?? '' );
+        $email = sanitize_email( $post['email'] ?? '' );
 
         if ( empty( $email ) || ! is_email( $email ) ) {
             wp_send_json_error( array( 'message' => __( 'El email es obligatorio y debe ser válido.', 'wp-events-registration' ) ) );
@@ -189,11 +190,11 @@ class WPER_Shortcodes {
             'evento_id'   => $evento_id,
             'nombre'      => $nombre,
             'apellidos'   => $apellidos,
-            'fide_id'     => sanitize_text_field( $_POST['fide_id']     ?? '' ),
-            'telefono'    => sanitize_text_field( $_POST['telefono']    ?? '' ),
+            'fide_id'     => sanitize_text_field( $post['fide_id']     ?? '' ),
+            'telefono'    => sanitize_text_field( $post['telefono']    ?? '' ),
             'email'       => $email,
-            'alojamiento' => ! empty( $_POST['alojamiento'] ) ? 1 : 0,
-            'observaciones' => sanitize_textarea_field( $_POST['observaciones'] ?? '' ),
+            'alojamiento' => ! empty( $post['alojamiento'] ) ? 1 : 0,
+            'observaciones' => sanitize_textarea_field( $post['observaciones'] ?? '' ),
         );
 
         $id = WPER_DB::insert_inscripcion($inscripcion_data);
@@ -291,6 +292,12 @@ class WPER_Shortcodes {
         $evento_id = intval( $_POST['evento_id'] ?? 0 );
         if ( ! $evento_id ) {
             wp_send_json_error( array( 'message' => __( 'ID de evento no válido.', 'wp-events-registration' ) ) );
+        }
+
+        // Los borradores no son públicos
+        $evento = WPER_DB::get_evento( $evento_id );
+        if ( ! $evento || $evento->estado === 'borrador' ) {
+            wp_send_json_error( array( 'message' => __( 'Evento no encontrado.', 'wp-events-registration' ) ) );
         }
 
         $inscripciones = WPER_DB::get_inscripciones( $evento_id );

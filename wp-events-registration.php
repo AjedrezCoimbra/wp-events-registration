@@ -4,7 +4,7 @@
  * Plugin URI:        https://github.com/AjedrezCoimbra/wp-events-registration
  * Description:       Gestión completa de eventos: inscripciones, calendario público y exportación PDF.
  * Requires PHP:      7.4
- * Version:           2.0.3
+ * Version:           2.0.4
  * Author:            AjedrezCoimbra
  * Author URI:        https://ajedrezcoimbra.com
  * License:           GPL-2.0+
@@ -17,7 +17,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 // ── Constantes ──────────────────────────────────────────────
-define( 'WPER_VERSION',    '2.0.3' );
+define( 'WPER_VERSION',    '2.0.4' );
 define( 'WPER_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPER_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'WPER_PLUGIN_FILE', __FILE__ );

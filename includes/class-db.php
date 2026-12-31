@@ -89,6 +89,13 @@ class WPER_DB {
         }
     }
 
+    /** Indica si el evento admite ahora inscripciones desde la web. */
+    public static function admite_inscripcion( $evento ) {
+        return $evento->estado === 'abierto'
+            && $evento->fecha_fin_inscripcion >= current_time( 'Y-m-d' )
+            && (int) ( $evento->permitir_inscripcion_web ?? 1 ) === 1;
+    }
+
     public static function count_eventos( $args = array() ) {
         global $wpdb;
         $t = self::tabla_eventos();

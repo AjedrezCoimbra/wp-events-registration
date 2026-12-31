@@ -4,7 +4,7 @@ Tags: events, registration, chess, tournaments, calendar, inscriptions
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.0.3
+Stable tag: 2.0.4
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,14 @@ No. The fee field is informational only. No payment gateway is integrated.
 
 == Changelog ==
 
+= 2.0.4 =
+* Fix: Registration count is shown again in the admin event list
+* Fix: Registrations are rejected on the server when web registration is disabled for the event
+* Fix: Registration form shows as closed when the deadline has passed or web registration is disabled
+* Fix: Extra backslashes no longer saved in names, comments and email templates
+* Security: Participant list of draft events is no longer public
+* Security: CSV export neutralizes spreadsheet formulas
+
 = 2.0.3 =
 * Fix: Duplicate email check now prevents multiple registrations with the same email
 * Fix: Currency symbol now respects the configured currency (EUR/USD/GBP)
@@ -95,6 +103,9 @@ No. The fee field is informational only. No payment gateway is integrated.
 * Full cleanup on uninstall
 
 == Upgrade Notice ==
+
+= 2.0.4 =
+Security and bug fixes. Recommended update.
 
 = 2.0.3 =
 Fixes duplicate registration, currency symbol, and adds rate limiting. Recommended update for all users.

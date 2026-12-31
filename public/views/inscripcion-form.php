@@ -7,7 +7,7 @@
     &nbsp;·&nbsp; <?php echo date_i18n('d/m/Y', strtotime($evento->fecha_inicio)); ?>
   </div>
 
-  <?php if ( $evento->estado === 'cerrado' ) : ?>
+  <?php if ( ! WPER_DB::admite_inscripcion( $evento ) ) : ?>
     <div class="wper-aviso wper-aviso-cerrado">
       <?php _e('Las inscripciones para este evento están cerradas.', 'wp-events-registration'); ?>
     </div>

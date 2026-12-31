@@ -100,10 +100,12 @@ class WPER_Admin {
             $params[] = 'borrador';
         }
         
-        $sql = $wpdb->prepare( "SELECT * FROM {$t} WHERE {$where} ORDER BY fecha_inicio DESC LIMIT %d OFFSET %d", array_merge( $params, array( $limite, $offset ) ) );
+        $ti  = WPER_DB::tabla_inscripciones();
+        $sql = $wpdb->prepare( "SELECT *, (SELECT COUNT(*) FROM {$ti} WHERE evento_id = {$t}.id) AS n_inscritos FROM {$t} WHERE {$where} ORDER BY fecha_inicio DESC LIMIT %d OFFSET %d", array_merge( $params, array( $limite, $offset ) ) );
         $eventos = $wpdb->get_results( $sql );
 
-        $count_sql = $wpdb->prepare( "SELECT COUNT(*) FROM {$t} WHERE {$where}", $params );
+        $count_sql = "SELECT COUNT(*) FROM {$t} WHERE {$where}";
+        if ( $params ) $count_sql = $wpdb->prepare( $count_sql, $params );
         $total = $wpdb->get_var( $count_sql );
         $total_pages = ceil( $total / $limite );
         
@@ -263,7 +265,7 @@ class WPER_Admin {
         fputcsv( $out, array( 'ID', 'Nombre', 'Apellidos', 'FIDE ID', 'Teléfono', 'Email', 'Alojamiento', 'Observaciones', 'Fecha inscripción' ), ';' );
 
         foreach ( $inscripciones as $ins ) {
-            fputcsv( $out, array(
+            fputcsv( $out, array_map( array( __CLASS__, 'celda_csv' ), array(
                 $ins->id,
                 $ins->nombre,
                 $ins->apellidos,
@@ -273,20 +275,35 @@ class WPER_Admin {
                 $ins->alojamiento ? 'Sí' : 'No',
                 $ins->observaciones ?: '',
                 date_i18n( 'd/m/Y H:i', strtotime( $ins->created_at ) ),
-            ), ';' );
+            ) ), ';' );
         }
         fclose( $out );
         exit;
+    }
+
+    /**
+     * Evita que Excel ejecute como fórmula un texto escrito en el formulario público.
+     * Los teléfonos (+34 600...) se dejan como están.
+     */
+    public static function celda_csv( $valor ) {
+        $valor = (string) $valor;
+        if ( preg_match( '/^\s*[=+\-@\t\r]/', $valor ) && ! preg_match( '/^\+?[\d\s]+$/D', $valor ) ) {
+            return "'" . $valor;
+        }
+        return $valor;
     }
 
     public function handle_save_ajustes() {
         if ( ! current_user_can( 'manage_options' ) ) wp_die( __('Sin permisos.', 'wp-events-registration') );
         check_admin_referer( 'wper_save_ajustes' );
 
-        update_option( 'wper_email_admin',    sanitize_email( $_POST['email_admin'] ?? '' ) );
-        update_option( 'wper_email_notificar', isset( $_POST['email_notificar'] ) ? '1' : '0' );
-        update_option( 'wper_moneda',          sanitize_text_field( $_POST['moneda'] ?? 'EUR' ) );
-        update_option( 'wper_github_token',    sanitize_text_field( $_POST['github_token'] ?? '' ) );
+        // WordPress añade barras a $_POST: sin quitarlas se acumulan en las plantillas cada vez que se guardan
+        $post = wp_unslash( $_POST );
+
+        update_option( 'wper_email_admin',    sanitize_email( $post['email_admin'] ?? '' ) );
+        update_option( 'wper_email_notificar', isset( $post['email_notificar'] ) ? '1' : '0' );
+        update_option( 'wper_moneda',          sanitize_text_field( $post['moneda'] ?? 'EUR' ) );
+        update_option( 'wper_github_token',    sanitize_text_field( $post['github_token'] ?? '' ) );
 
         // Validar emails en CC/BCC
         $validate_emails = function( $csv ) {
@@ -301,18 +318,18 @@ class WPER_Admin {
             return implode( ', ', $valid );
         };
         // Plantillas de correos
-        if ( isset( $_POST['email_confirmacion_asunto'] ) ) {
-            update_option( 'wper_email_confirmacion_asunto', sanitize_text_field( $_POST['email_confirmacion_asunto'] ) );
-            update_option( 'wper_email_confirmacion_cuerpo', wp_kses_post( $_POST['email_confirmacion_cuerpo'] ) );
-            update_option( 'wper_email_confirmacion_cc',     $validate_emails( sanitize_text_field( $_POST['email_confirmacion_cc'] ?? '' ) ) );
-            update_option( 'wper_email_confirmacion_bcc',    $validate_emails( sanitize_text_field( $_POST['email_confirmacion_bcc'] ?? '' ) ) );
+        if ( isset( $post['email_confirmacion_asunto'] ) ) {
+            update_option( 'wper_email_confirmacion_asunto', sanitize_text_field( $post['email_confirmacion_asunto'] ) );
+            update_option( 'wper_email_confirmacion_cuerpo', wp_kses_post( $post['email_confirmacion_cuerpo'] ) );
+            update_option( 'wper_email_confirmacion_cc',     $validate_emails( sanitize_text_field( $post['email_confirmacion_cc'] ?? '' ) ) );
+            update_option( 'wper_email_confirmacion_bcc',    $validate_emails( sanitize_text_field( $post['email_confirmacion_bcc'] ?? '' ) ) );
         }
-        if ( isset( $_POST['email_notificacion_asunto'] ) ) {
-            update_option( 'wper_email_notificacion_para',   sanitize_text_field( $_POST['email_notificacion_para'] ?? '' ) );
-            update_option( 'wper_email_notificacion_asunto', sanitize_text_field( $_POST['email_notificacion_asunto'] ) );
-            update_option( 'wper_email_notificacion_cuerpo', wp_kses_post( $_POST['email_notificacion_cuerpo'] ) );
-            update_option( 'wper_email_notificacion_cc',     $validate_emails( sanitize_text_field( $_POST['email_notificacion_cc'] ?? '' ) ) );
-            update_option( 'wper_email_notificacion_bcc',    $validate_emails( sanitize_text_field( $_POST['email_notificacion_bcc'] ?? '' ) ) );
+        if ( isset( $post['email_notificacion_asunto'] ) ) {
+            update_option( 'wper_email_notificacion_para',   sanitize_text_field( $post['email_notificacion_para'] ?? '' ) );
+            update_option( 'wper_email_notificacion_asunto', sanitize_text_field( $post['email_notificacion_asunto'] ) );
+            update_option( 'wper_email_notificacion_cuerpo', wp_kses_post( $post['email_notificacion_cuerpo'] ) );
+            update_option( 'wper_email_notificacion_cc',     $validate_emails( sanitize_text_field( $post['email_notificacion_cc'] ?? '' ) ) );
+            update_option( 'wper_email_notificacion_bcc',    $validate_emails( sanitize_text_field( $post['email_notificacion_bcc'] ?? '' ) ) );
         }
 
         wp_redirect( admin_url( 'admin.php?page=wper-ajustes&saved=1' ) );
